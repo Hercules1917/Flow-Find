@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LooMap</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      height: 100vh;
+    }
+
+    #sidebar {
+      width: 300px;
+      background: #f4f4f4;
+      padding: 15px;
+      overflow-y: auto;
+      border-right: 1px solid #ccc;
+    }
+
+    #map {
+      flex: 1;
+      position: relative;
+      background: #e0e0e0;
+    }
+
+    .pin {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+    }
+
+    .green { background: green; }
+    .yellow { background: orange; }
+    .red { background: red; }
+
+    .card {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: white;
+      padding: 10px;
+      border-radius: 8px;
+      width: 250px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    button {
+      margin-top: 10px;
+      width: 100%;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .alert {
+      background: #ffe0e0;
+      padding: 8px;
+      margin: 5px 0;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="sidebar">
+  <h2>🚻 LooMap</h2>
+
+  <h3>Filters</h3>
+  <label><input type="checkbox" id="accessible"> Accessible</label><br>
+  <label><input type="checkbox" id="lactation"> Lactation Room</label><br>
+  <label><input type="checkbox" id="genderNeutral"> Gender Neutral</label><br>
+
+  <button onclick="applyFilters()">Apply Filters</button>
+
+  <hr>
+
+  <button onclick="toggleMode()">Switch to Worker Mode</button>
+
+  <div id="workerPanel" class="hidden">
+    <h3>🧹 Maintenance Alerts</h3>
+    <div id="alerts"></div>
+  </div>
+</div>
+
+<div id="map"></div>
+
+<div id="infoCard" class="card hidden"></div>
+
+<script>
+const bathrooms = [
+  {
+    name: "Central Park Restroom",
+    x: 30,
+    y: 40,
+    stalls: 5,
+    occupied: 3,
+    accessible: true,
+    lactation: false,
+    genderNeutral: true,
+    soap: 30,
+    trash: 85
+  },
+  {
+    name: "Library Bathroom",
+    x: 60,
+    y: 50,
+    stalls: 3,
+    occupied: 3,
+    accessible: true,
+    lactation: true,
+    genderNeutral: false,
+    soap: 80,
+    trash: 40
+  }
+];
+
+let workerMode = false;
+
+function getStatus(b) {
+  const ratio = b.occupied / b.stalls;
+  if (b.trash > 80 || b.soap < 20) return "red";
+  if (ratio > 0.7) return "yellow";
+  return "green";
+}
+
+function renderMap(data) {
+  const map = document.getElementById("map");
+  map.innerHTML = "";
+
+  data.forEach((b, i) => {
+    const pin = document.createElement("div");
+    pin.className = "pin " + getStatus(b);
+    pin.style.left = b.x + "%";
+    pin.style.top = b.y + "%";
+
+    pin.onclick = () => showInfo(b);
+
+    map.appendChild(pin);
+  });
+}
+
+function showInfo(b) {
+  const card = document.getElementById("infoCard");
+  card.classList.remove("hidden");
+
+  card.innerHTML = `
+    <h4>${b.name}</h4>
+    <p>Stalls: ${b.stalls - b.occupied}/${b.stalls} available</p>
+    <p>Soap Level: ${b.soap}%</p>
+    <p>Trash Fullness: ${b.trash}%</p>
+    <p>Amenities: 
+      ${b.accessible ? "🦽" : ""}
+      ${b.lactation ? "🤱" : ""}
+      ${b.genderNeutral ? "🚻" : ""}
+    </p>
+  `;
+}
+
+function applyFilters() {
+  const accessible = document.getElementById("accessible").checked;
+  const lactation = document.getElementById("lactation").checked;
+  const genderNeutral = document.getElementById("genderNeutral").checked;
+
+  let filtered = bathrooms.filter(b => {
+    if (accessible && !b.accessible) return false;
+    if (lactation && !b.lactation) return false;
+    if (genderNeutral && !b.genderNeutral) return false;
+    return true;
+  });
+
+  renderMap(filtered);
+}
+
+function toggleMode() {
+  workerMode = !workerMode;
+  document.getElementById("workerPanel").classList.toggle("hidden");
+  generateAlerts();
+}
+
+function generateAlerts() {
+  const alertsDiv = document.getElementById("alerts");
+  alertsDiv.innerHTML = "";
+
+  bathrooms.forEach(b => {
+    if (b.soap < 20) {
+      alertsDiv.innerHTML += `<div class="alert">${b.name}: Soap low</div>`;
+    }
+    if (b.trash > 80) {
+      alertsDiv.innerHTML += `<div class="alert">${b.name}: Trash full</div>`;
+    }
+    if (b.occupied === b.stalls) {
+      alertsDiv.innerHTML += `<div class="alert">${b.name}: Fully occupied</div>`;
+    }
+  });
+}
+
+// initial render
+renderMap(bathrooms);
+</script>
+
+</body>
+</html>
